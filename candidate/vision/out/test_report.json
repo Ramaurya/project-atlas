@@ -1,0 +1,197 @@
+{
+  "checks": [
+    {
+      "name": "rotated-rectangle centroid error < 0.5 px",
+      "passed": true,
+      "detail": "worst 0.361 px"
+    },
+    {
+      "name": "rotated-rectangle area error < 1 %",
+      "passed": true,
+      "detail": "worst 0.64 %"
+    },
+    {
+      "name": "rotated-rectangle orientation error < 0.5 deg",
+      "passed": true,
+      "detail": "worst 0.111 deg"
+    },
+    {
+      "name": "rotated ellipse: centroid, area, axis, orientation",
+      "passed": true,
+      "detail": "angle 35.04 (gt 35), area err 1.37 %, axes 221.0/90.8 (gt 220/90)"
+    },
+    {
+      "name": "tight bbox exact on axis-aligned block",
+      "passed": true,
+      "detail": "[50, 100, 200, 60]"
+    },
+    {
+      "name": "morphological cleaning removes specks/decoy, fills hole",
+      "passed": true,
+      "detail": "centroid shift 0.008px, area diff 0.02%"
+    },
+    {
+      "name": "empty mask -> no geometry (LOST, area 0)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "one tracks.jsonl record per frame with required fields",
+      "passed": true,
+      "detail": "240 records"
+    },
+    {
+      "name": "no hallucinated mask while object is fully hidden",
+      "passed": true,
+      "detail": "hidden frames 145..181, frames with area>0: []"
+    },
+    {
+      "name": "reports LOST during the absence segment",
+      "passed": true,
+      "detail": "37/37 hidden frames LOST"
+    },
+    {
+      "name": "LOST -> REACQUIRING -> TRACKING after re-entry",
+      "passed": true,
+      "detail": "LOST -> REACQUIRING -> TRACKING"
+    },
+    {
+      "name": "re-acquired TRACKING within 1.5 s of re-entry",
+      "passed": true,
+      "detail": "object >=50% visible at f199, TRACKING at f220"
+    },
+    {
+      "name": "tracking accuracy vs ground truth (centroid < 2 px, area < 8 %, angle < 3 deg mean)",
+      "passed": true,
+      "detail": "{\"frames\": 91, \"centroid_mean_px\": 0.313, \"centroid_p95_px\": 0.513, \"area_mean_rel\": 0.0343, \"orientation_mean_deg\": 0.431, \"orientation_p95_deg\": 1.127}"
+    },
+    {
+      "name": "annotated.mp4 written",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "640x480 input, process_frame: >= 15 FPS, p95 <= 66.7 ms (all frames and mask frames)",
+      "passed": true,
+      "detail": "104.8 FPS, p95 12.9 ms; mask frames 67% with p95 13.6 ms"
+    },
+    {
+      "name": "1280x720 input (640 px working res), process_frame: >= 15 FPS, p95 <= 66.7 ms (all frames and mask frames)",
+      "passed": true,
+      "detail": "98.8 FPS, p95 18.19 ms; mask frames 60% with p95 18.58 ms"
+    },
+    {
+      "name": "640x480 input, process_frame + overlay: >= 15 FPS, p95 <= 66.7 ms (all frames and mask frames)",
+      "passed": true,
+      "detail": "65.6 FPS, p95 22.34 ms; mask frames 70% with p95 23.44 ms"
+    },
+    {
+      "name": "openai adapter: env-configured request -> parsed bbox",
+      "passed": true,
+      "detail": "backend=openai, bbox=[116.4, 253.5, 123.2, 103.0], max err 0.0 px"
+    },
+    {
+      "name": "gemini adapter: env-configured request -> parsed bbox",
+      "passed": true,
+      "detail": "backend=gemini, bbox=[116.4, 253.5, 123.2, 103.0], max err 0.0 px"
+    },
+    {
+      "name": "API keys sent in the right headers",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "no key -> automatic offline mock mode",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "environment": {
+    "python": "3.14.7",
+    "opencv": "5.1.0",
+    "numpy": "2.5.5"
+  },
+  "geometry_worst": {
+    "centroid": 0.36055512754640207,
+    "area": 0.00640625,
+    "angle": 0.11143491930262428
+  },
+  "tracking_accuracy": {
+    "frames": 91,
+    "centroid_mean_px": 0.313,
+    "centroid_p95_px": 0.513,
+    "area_mean_rel": 0.0343,
+    "orientation_mean_deg": 0.431,
+    "orientation_p95_deg": 1.127
+  },
+  "end_to_end_summary": {
+    "frames": 240,
+    "status_counts": {
+      "LOST": 68,
+      "REACQUIRING": 38,
+      "TRACKING": 134
+    },
+    "proc_latency_ms_avg": 11.13,
+    "proc_latency_ms_p95": 14.24,
+    "proc_fps_avg": 89.9,
+    "vlm_requests": 6,
+    "vlm_errors": 0,
+    "outputs": [
+      "E:\\project-atlas\\candidate\\vision\\out\\tracks.jsonl",
+      "E:\\project-atlas\\candidate\\vision\\out\\annotated.mp4"
+    ]
+  },
+  "benchmark": [
+    {
+      "label": "640x480 input, process_frame",
+      "frames": 720,
+      "avg_ms": 9.54,
+      "p95_ms": 12.9,
+      "max_ms": 27.95,
+      "avg_fps": 104.8,
+      "sustained_fps": 104.7,
+      "status_counts": {
+        "REACQUIRING": 258,
+        "TRACKING": 252,
+        "LOST": 210
+      },
+      "mask_frames": 481,
+      "mask_frames_avg_ms": 10.38,
+      "mask_frames_p95_ms": 13.6
+    },
+    {
+      "label": "1280x720 input (640 px working res), process_frame",
+      "frames": 480,
+      "avg_ms": 10.12,
+      "p95_ms": 18.19,
+      "max_ms": 79.83,
+      "avg_fps": 98.8,
+      "sustained_fps": 98.8,
+      "status_counts": {
+        "REACQUIRING": 111,
+        "TRACKING": 185,
+        "LOST": 184
+      },
+      "mask_frames": 286,
+      "mask_frames_avg_ms": 11.4,
+      "mask_frames_p95_ms": 18.58
+    },
+    {
+      "label": "640x480 input, process_frame + overlay",
+      "frames": 720,
+      "avg_ms": 15.25,
+      "p95_ms": 22.34,
+      "max_ms": 44.93,
+      "avg_fps": 65.6,
+      "sustained_fps": 65.5,
+      "status_counts": {
+        "REACQUIRING": 139,
+        "TRACKING": 395,
+        "LOST": 186
+      },
+      "mask_frames": 504,
+      "mask_frames_avg_ms": 17.25,
+      "mask_frames_p95_ms": 23.44
+    }
+  ]
+}

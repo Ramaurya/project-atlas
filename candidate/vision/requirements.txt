@@ -1,0 +1,3 @@
+# Level 3 vision pipeline — CPU only, no deep-learning framework required.
+opencv-python>=4.8
+numpy>=1.24

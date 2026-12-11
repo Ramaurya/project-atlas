@@ -1,0 +1,76 @@
+{
+  "id": "custom_baffle",
+  "name": "Custom — Full-Height Baffle, Low Inner Rack, Rotated Stations, Noise + Slip",
+  "level": 1,
+  "description": "Candidate-authored stress test. A 0.95 m baffle (too tall to fly over with a carried module) spans from x=0.46 to x=0.80 along y=0, so the only corridor is close to the robot base. A 0.26 m rack sits in that corridor, forcing the arm to lift over it while staying inside the baffle. Stations are shifted and rotated, the module is rotated, and both +/-10 mm sensor noise and a first-attempt gripper slip are enabled.",
+  "workspace": {
+    "xMin": -0.75,
+    "xMax": 0.85,
+    "yMin": -0.80,
+    "yMax": 0.80,
+    "zMin": 0.0,
+    "zMax": 1.15
+  },
+  "initialJoints": [0, 0, 0, 0, 1.5707963267948966, 0],
+  "platforms": [
+    {
+      "id": "source_station",
+      "label": "Source Station A (Rotated)",
+      "role": "source",
+      "position": [0.52, -0.30, 0.02],
+      "size": [0.18, 0.18, 0.04],
+      "yaw": 0.3
+    },
+    {
+      "id": "destination_station",
+      "label": "Processing Station B (Shifted)",
+      "role": "destination",
+      "position": [0.40, 0.42, 0.02],
+      "size": [0.18, 0.18, 0.04],
+      "yaw": -0.2
+    }
+  ],
+  "objects": [
+    {
+      "id": "EM-01",
+      "name": "Energy Module 01",
+      "position": [0.52, -0.30, 0.08],
+      "yaw": 0.7,
+      "size": [0.07, 0.07, 0.08]
+    }
+  ],
+  "destination": {
+    "id": "destination_station",
+    "targetObjectId": "EM-01",
+    "position": [0.40, 0.42, 0.08],
+    "surfaceZ": 0.04,
+    "tolerance": 0.025,
+    "zTolerance": 0.012,
+    "yawTolerance": null
+  },
+  "obstacles": [
+    {
+      "id": "full_height_baffle",
+      "type": "box",
+      "position": [0.63, 0.0, 0.475],
+      "size": [0.34, 0.06, 0.95],
+      "yaw": 0
+    },
+    {
+      "id": "low_inner_rack",
+      "type": "box",
+      "position": [0.27, 0.0, 0.13],
+      "size": [0.12, 0.16, 0.26],
+      "yaw": 0
+    }
+  ],
+  "sensorNoise": {
+    "enabled": true,
+    "maxPositionError": 0.010,
+    "maxYawError": 0.08
+  },
+  "faultInjection": {
+    "enabled": true,
+    "gripperSlipAttempts": 1
+  }
+}

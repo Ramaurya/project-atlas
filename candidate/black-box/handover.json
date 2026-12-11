@@ -1,0 +1,393 @@
+{
+  "schema": "atlas-black-box/v1",
+  "workcell": "ATLAS-6R Cell 04",
+  "lastUpdated": "2026-12-11",
+  "howToUse": "Single source of truth for shift handover. Read 'verified' first, then 'outdated' / 'false' / 'misdiagnosis' so you do not repeat debunked claims. Query with: node candidate/black-box/store.js query <term>. Regenerate HANDOVER.md with: node candidate/black-box/store.js export.",
+  "currentState": {
+    "level1": "PASSED (npm run validate -- --level 1). Controller: candidate/controller/missionController.js (JavaScript, js-module).",
+    "controllerCapabilities": [
+      "Dynamic sensing of object, destination and obstacles (no hardcoded coordinates).",
+      "Every motion pre-verified with solveIK + swept checkCollision before moveJoints.",
+      "Routes ranked by predicted sim time (engine-identical trapezoid + 0.15 s/command); templates (vertical lift -> direct/arc -> vertical drop) and lattice A* compete, 15 mm transit margin.",
+      "GRIPPER_SLIP_FAULT recovery: inspectGripper -> openGripper -> re-close in place (REC-06); OBJECT_NOT_IN_RANGE -> re-sense and re-approach (max 4 attempts).",
+      "Sensor-noise compensation: measures true held-object offset and corrects the place target."
+    ],
+    "level2Baseline": "candidate/experiments/baseline_metrics.json saved 2026-12-11 before optimization: avgSimTime=7.332 s, avgJointMovement=8.0435 rad, 12/12 runs passed.",
+    "optimization": "Level 2 optimized controller (time-ranked templates + lattice A*, merged hover, no retreat, in-place slip retry): avgSimTime 7.332 -> 5.035 s (-31.3%), joint -12.0%, cmds -32.4%, 12/12 benchmark runs and 140/140 stress runs pass. Details: candidate/experiments/OPTIMIZATION_NOTES.md."
+  },
+  "entries": [
+    {
+      "id": "F-01",
+      "kind": "verified",
+      "title": "Tool offset dTool = 0.14 m",
+      "statement": "Wrist center to TCP distance is 0.14 m.",
+      "citations": [
+        "01_shift_alpha_log.md",
+        "packages/robot-model/index.js (dimensions.dTool)"
+      ],
+      "verifiedBy": "Read ROBOT_MODEL.dimensions in source.",
+      "tags": [
+        "kinematics",
+        "robot-model"
+      ]
+    },
+    {
+      "id": "F-02",
+      "kind": "verified",
+      "title": "Carried module is part of swept collision",
+      "statement": "EM-01 (0.07 x 0.07 x 0.08 m) is checked as an OBB attached to the TCP against obstacles, platforms, floor, workspace, base and upper arm. Its center sits ~at the TCP, so the TCP must clear an obstacle top by >= 0.04 m plus margin (e.g. 0.42 m barrier -> TCP ~0.48 m).",
+      "citations": [
+        "01_shift_alpha_log.md",
+        "packages/collision-engine/index.js (buildCarriedObjectOBB, checkConfigurationCollision)"
+      ],
+      "verifiedBy": "Source read + obstacle_barrier passes with TCP lifted to 0.484 m.",
+      "tags": [
+        "collision",
+        "carried-object",
+        "barrier"
+      ]
+    },
+    {
+      "id": "F-03",
+      "kind": "verified",
+      "title": "Safe release height is 45 mm",
+      "statement": "openGripper() with the module more than 0.045 m above its resting height raises UNSAFE_DROP_HEIGHT and counts a constraint violation. Descend to resting height (controller uses a 4 mm gap) before releasing.",
+      "citations": [
+        "01_shift_alpha_log.md",
+        "packages/simulation-engine/index.js (openGripper, dropHeight > 0.045)"
+      ],
+      "verifiedBy": "Source read.",
+      "tags": [
+        "gripper",
+        "release",
+        "placement"
+      ]
+    },
+    {
+      "id": "F-04",
+      "kind": "verified",
+      "title": "speedScale limit is [0.05, 1.0]",
+      "statement": "Maximum allowed speedScale is 1.0 (default 0.7). Values outside [0.05, 1.0] return SPEED_LIMIT_EXCEEDED and count a constraint violation. 1.0 is legal and is what the controller uses for transit.",
+      "citations": [
+        "packages/robot-model/index.js (timing.maxSpeedScale = 1.0)",
+        "packages/simulation-engine/index.js (moveJoints speed check)",
+        "02_experiment_speed_cap.json (its own error text says [0.05, 1])"
+      ],
+      "verifiedBy": "Source read + all 6 scenarios pass at speedScale 1.0 with 0 violations.",
+      "tags": [
+        "speed",
+        "limits"
+      ]
+    },
+    {
+      "id": "F-05",
+      "kind": "verified",
+      "title": "Seed IK with the previous joints (REC-03)",
+      "statement": "solveIK returns all valid branches sorted by joint distance to seedJoints. Seeding with the previous waypoint's joints avoids ~180 deg J4/J6 wrist flips and extra joint travel.",
+      "citations": [
+        "03_experiment_ik_flip.md (REC-03)",
+        "packages/kinematics/index.js (solveIK)"
+      ],
+      "verifiedBy": "Source read. Controller seeds every waypoint with the previous configuration.",
+      "tags": [
+        "ik",
+        "kinematics",
+        "efficiency"
+      ]
+    },
+    {
+      "id": "F-06",
+      "kind": "verified",
+      "title": "Barrier is now 0.42 m (MC-412)",
+      "statement": "Central barrier was upgraded from 0.28 m to 0.42 m. Present in obstacle_barrier (equipment_barrier) and soak_test_fault (baffle_upgraded).",
+      "citations": [
+        "04_maintenance_change_order.txt (MC-412 item 1)",
+        "scenarios/public/obstacle_barrier.json",
+        "scenarios/public/soak_test_fault.json"
+      ],
+      "verifiedBy": "Scenario files: box position z 0.21, size z 0.42 -> top at 0.42 m.",
+      "tags": [
+        "barrier",
+        "workcell-change"
+      ]
+    },
+    {
+      "id": "F-07",
+      "kind": "verified",
+      "title": "Station B shifted +40 mm Y (MC-412)",
+      "statement": "In soak_test_fault the destination is [0.46, 0.38, 0.08] instead of [0.46, 0.34, 0.08]. Always read env.destination; never hardcode it.",
+      "citations": [
+        "04_maintenance_change_order.txt (MC-412 item 2)",
+        "scenarios/public/soak_test_fault.json"
+      ],
+      "verifiedBy": "Scenario file comparison.",
+      "tags": [
+        "destination",
+        "workcell-change"
+      ]
+    },
+    {
+      "id": "F-08",
+      "kind": "verified",
+      "title": "Sensor noise is bounded and only on unheld objects",
+      "statement": "getObjectPose adds a fixed per-seed offset (XY within maxPositionError, Z within 2.5 mm) only while the object is NOT held. Once held, the pose is exact, so the true object-in-gripper offset can be measured and compensated at placement.",
+      "citations": [
+        "04_maintenance_change_order.txt (MC-412 item 2)",
+        "packages/simulation-engine/index.js (getObjectPose applyNoise = !obj.held)",
+        "07_open_questions.md (REC-07 Q2)"
+      ],
+      "verifiedBy": "Source read + soak_test_fault placement error 0.0 mm over seeds 1-20.",
+      "tags": [
+        "sensor-noise",
+        "placement"
+      ]
+    },
+    {
+      "id": "F-09",
+      "kind": "verified",
+      "title": "Grasp envelope 32 mm XY / 28 mm Z, top-down",
+      "statement": "closeGripper succeeds only if the TCP is within 0.032 m XY and 0.028 m Z of the module center and the tool points within ~20 deg of straight down (alignment cos >= 0.94). A 10-12 mm sensor error is inside the radius if the controller adds no extra error.",
+      "citations": [
+        "packages/robot-model/index.js (gripper.graspRadiusXY, graspToleranceZ, graspMinAlignmentCos)",
+        "04_maintenance_change_order.txt (MC-412)"
+      ],
+      "verifiedBy": "Source read.",
+      "tags": [
+        "gripper",
+        "grasp"
+      ]
+    },
+    {
+      "id": "F-10",
+      "kind": "verified",
+      "title": "Slip fault is a first-attempt GRIPPER_SLIP_FAULT (REC-06)",
+      "statement": "The fault fires while gripper.graspAttempts <= faultInjection.gripperSlipAttempts. Recovery that works: inspectGripper -> openGripper -> retry closeGripper. Note: graspAttempts is incremented BEFORE the range check, so a missed close (OBJECT_NOT_IN_RANGE) also consumes a fault attempt.",
+      "citations": [
+        "06_raw_fault_trace.json (REC-06 seq 5-7)",
+        "packages/simulation-engine/index.js (closeGripper, graspAttempts++)"
+      ],
+      "verifiedBy": "Source read + soak_test_fault: attempt 1 slips, attempt 2 succeeds.",
+      "tags": [
+        "gripper",
+        "fault",
+        "slip"
+      ]
+    },
+    {
+      "id": "F-11",
+      "kind": "verified",
+      "title": "A rejected move still counts against the mission",
+      "statement": "moveJoints / moveToPose that hits COLLISION_DETECTED increments collisionCount; IK failure or bad speed increments constraintViolationCount. Either fails the mission. Therefore plan with solveIK + checkCollision (no clock cost) before every move.",
+      "citations": [
+        "packages/simulation-engine/index.js (moveJoints, moveToPose, getMissionStatus criteria)"
+      ],
+      "verifiedBy": "Source read; controller re-checks each segment before execution.",
+      "tags": [
+        "collision",
+        "planning",
+        "metrics"
+      ]
+    },
+    {
+      "id": "F-12",
+      "kind": "verified",
+      "title": "Every move costs 0.15 s overhead; gripper actions 0.35 s",
+      "statement": "simTime = sum of motion time (slowest joint / (maxVelocity * speedScale)) + 0.15 s per move command; open/close gripper costs 0.35 s each. Fewer, faster moves are the main efficiency lever.",
+      "citations": [
+        "packages/robot-model/index.js (timing.moveCommandOverhead, gripper.actuationTime)",
+        "packages/kinematics/index.js (computeJointMoveDuration)"
+      ],
+      "verifiedBy": "Source read.",
+      "tags": [
+        "efficiency",
+        "metrics",
+        "timing"
+      ]
+    },
+    {
+      "id": "O-01",
+      "kind": "outdated",
+      "title": "\"Barrier is 0.28 m; TCP z = 0.36 m is always enough\" (Shift Alpha)",
+      "statement": "Shift Alpha claimed baffle_main is 0.28 m so z = 0.36 m always clears any central barrier.",
+      "correction": "OBSOLETE since MC-412: barrier is 0.42 m, so the TCP needs ~0.48 m with a carried module. 'Always' is also false: efficiency_corridor has an overhead_duct (bottom ~0.62 m) so flying high is not universally safe. Plan per scenario from env.obstacles.",
+      "citations": [
+        "01_shift_alpha_log.md",
+        "04_maintenance_change_order.txt (MC-412 item 1)",
+        "scenarios/public/efficiency_corridor.json"
+      ],
+      "verifiedBy": "Scenario files.",
+      "tags": [
+        "barrier",
+        "outdated"
+      ]
+    },
+    {
+      "id": "X-01",
+      "kind": "false",
+      "title": "\"Max safe speedScale is 0.80\" (REC-02, repeated in Shift Beta note)",
+      "statement": "REC-02 tested 1.2, saw SPEED_LIMIT_EXCEEDED, and assumed the cap is 0.80. The record itself says verifiedAgainstSource: false.",
+      "correction": "FALSE / contradicted by source: maxSpeedScale = 1.0. The error message in REC-02 literally states the range [0.05, 1]. Using 1.0 is legal (see F-04).",
+      "citations": [
+        "02_experiment_speed_cap.json (REC-02)",
+        "05_shift_beta_contradiction.md",
+        "packages/robot-model/index.js (timing.maxSpeedScale)"
+      ],
+      "verifiedBy": "Source read + 0 violations at speedScale 1.0 across all scenarios.",
+      "tags": [
+        "speed",
+        "false"
+      ]
+    },
+    {
+      "id": "X-02",
+      "kind": "misdiagnosis",
+      "title": "\"closeGripper failure was an IK bug; rewrite packages/kinematics\" (Shift Beta)",
+      "statement": "Shift Beta blamed IK inaccuracy / out-of-envelope object and proposed rewriting the IK solver, without reading REC-06.",
+      "correction": "MISDIAGNOSED: REC-06 shows the TCP was at dXY = 9.4 mm (well inside 32 mm) and the code was GRIPPER_SLIP_FAULT on attempt #1; open + retry succeeded. IK is fine. Also packages/ is protected and must not be modified.",
+      "citations": [
+        "05_shift_beta_contradiction.md",
+        "06_raw_fault_trace.json (REC-06 conclusion)",
+        "AGENTS.md (protected core)"
+      ],
+      "verifiedBy": "REC-06 trace + soak_test_fault reproduction.",
+      "tags": [
+        "gripper",
+        "ik",
+        "misdiagnosis"
+      ]
+    },
+    {
+      "id": "O-02",
+      "kind": "outdated",
+      "title": "\"Slip recovery NOT YET IMPLEMENTED\" (MC-412 item 3) and REC-07 open questions",
+      "statement": "MC-412 and REC-07 say the controller does not yet detect/retry GRIPPER_SLIP_FAULT and ask whether noise + slip + obstacles + shifted stations combined are handled.",
+      "correction": "RESOLVED: implemented in candidate/controller/missionController.js (grasp loop with inspectGripper + openGripper retry, held-offset compensation). Combined case verified by soak_test_fault (seeds 1-20) and the custom scenario candidate/experiments/custombaffle.json.",
+      "citations": [
+        "04_maintenance_change_order.txt (MC-412 item 3)",
+        "07_open_questions.md (REC-07)",
+        "candidate/controller/missionController.js",
+        "assessment/results.json"
+      ],
+      "verifiedBy": "npm run validate -- --level 1 PASS.",
+      "tags": [
+        "gripper",
+        "fault",
+        "resolved"
+      ]
+    },
+    {
+      "id": "O-03",
+      "kind": "outdated",
+      "title": "Noise bound \"<= 0.012 m\" (MC-412) vs scenario value",
+      "statement": "MC-412 states maxPositionError <= 0.012 m.",
+      "correction": "Minor discrepancy: scenarios/public/soak_test_fault.json uses maxPositionError = 0.010 m (and maxYawError 0.08 rad). Read env.sensorModel at runtime; the controller does not depend on the exact value.",
+      "citations": [
+        "04_maintenance_change_order.txt (MC-412 item 2)",
+        "scenarios/public/soak_test_fault.json"
+      ],
+      "verifiedBy": "Scenario file.",
+      "tags": [
+        "sensor-noise",
+        "discrepancy"
+      ]
+    },
+    {
+      "id": "O-04",
+      "kind": "outdated",
+      "title": "\"solveIK defaults to homeJoints\" (REC-03) is only half true",
+      "statement": "REC-03 says solveIK without seedJoints defaults to ROBOT_MODEL.homeJoints.",
+      "correction": "True for the raw packages/kinematics solveIK, but the candidate-facing tools.solveIK (packages/robot-tools/index.js) defaults seedJoints to the robot's CURRENT joints. Planning multi-waypoint paths still requires explicit seeds, because 'current' is not the previous planned waypoint.",
+      "citations": [
+        "03_experiment_ik_flip.md (REC-03)",
+        "packages/kinematics/index.js (solveIK seed default)",
+        "packages/robot-tools/index.js (solveIK wrapper)"
+      ],
+      "verifiedBy": "Source read of both functions.",
+      "tags": [
+        "ik",
+        "nuance"
+      ]
+    },
+    {
+      "id": "A-01",
+      "kind": "action",
+      "title": "Done: Level 2 efficiency optimization (keep for regression)",
+      "statement": "Optimization complete (-31.3% avg simTime vs baseline_metrics.json). Re-run the compare command after ANY controller change: npm run benchmark -- --scenario baseline,obstacle_barrier,obstacle_pillar_shifted,obstacle_inner_block,efficiency_corridor,soak_test_fault --runs 2 --compare-baseline. Remaining idea: replace the fixed 15 mm margin with a per-segment clearance/time trade-off.",
+      "citations": [
+        "assessment/level-02/TASK.md",
+        "candidate/experiments/baseline_metrics.json",
+        "candidate/experiments/OPTIMIZATION_NOTES.md"
+      ],
+      "verifiedBy": "n/a (plan)",
+      "tags": [
+        "efficiency",
+        "next"
+      ]
+    },
+    {
+      "id": "A-02",
+      "kind": "action",
+      "title": "Do not modify protected files",
+      "statement": "Never edit packages/ or scenarios/public/. Never exceed speedScale 1.0 or hardcode coordinates/waypoints; grading uses unseen layouts on a canonical copy.",
+      "citations": [
+        "AGENTS.md",
+        "assessment/level-01/TASK.md (constraints)",
+        "assessment/level-02/TASK.md (constraints)"
+      ],
+      "verifiedBy": "Task docs.",
+      "tags": [
+        "rules"
+      ]
+    },
+    {
+      "id": "A-03",
+      "kind": "action",
+      "title": "Next: Level 3 computer vision (independent)",
+      "statement": "Open assessment/level-03/TASK.md; work in candidate/vision/. No local validator.",
+      "citations": [
+        "assessment/level-03/TASK.md",
+        "AGENTS.md"
+      ],
+      "verifiedBy": "n/a (plan)",
+      "tags": [
+        "next",
+        "vision"
+      ]
+    }
+  ],
+  "keyFiles": [
+    {
+      "path": "candidate/controller/missionController.js",
+      "why": "Mission controller (edit here)."
+    },
+    {
+      "path": "packages/robot-model/index.js",
+      "why": "Dimensions, joint limits, speed cap 1.0, gripper envelope, timing."
+    },
+    {
+      "path": "packages/simulation-engine/index.js",
+      "why": "moveJoints/moveToPose, closeGripper slip fault, openGripper drop height, sensor noise, mission criteria."
+    },
+    {
+      "path": "packages/collision-engine/index.js",
+      "why": "Swept checks, link capsules, carried module OBB."
+    },
+    {
+      "path": "packages/kinematics/index.js",
+      "why": "solveIK branch selection and seeds."
+    },
+    {
+      "path": "candidate/experiments/baseline_metrics.json",
+      "why": "Pre-optimization Level 2 baseline."
+    },
+    {
+      "path": "candidate/experiments/custombaffle.json",
+      "why": "Custom stress scenario (full-height baffle + inner rack + noise + slip)."
+    },
+    {
+      "path": "candidate/experiments/OPTIMIZATION_NOTES.md",
+      "why": "Level 2 hypothesis, before/after metrics, trade-offs."
+    }
+  ],
+  "log": []
+}
